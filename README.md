@@ -11,6 +11,7 @@ The GPU Assessment Tool helps you:
 - **Measure GPU utilization**: View real-time GPU compute utilization percentages
 - **Track memory usage**: Monitor GPU memory consumption and availability
 - **Observe pod status**: See running and pending GPU-enabled pods
+- **Monitor ECC errors**: Track single-bit and double-bit ECC errors for hardware health
 - **Filter by GPU type**: Dynamic filtering by GPU model (e.g., A100, V100, etc.)
 
 The tool uses NVIDIA DCGM (Data Center GPU Manager) metrics collected by Prometheus and visualized through a pre-configured Grafana dashboard.
@@ -78,6 +79,12 @@ kubectl port-forward -n gpu-assessment-tool svc/gpu-assessment-tool-grafana 3000
 Open your browser and navigate to: `http://localhost:3000`
 
 The GPU Assessment dashboard will automatically load as the home dashboard.
+
+> **Note:** The default home dashboard depends on your Prometheus configuration:
+> - **External Prometheus** (`global.prometheusUrl` is set): loads the full dashboard
+> - **Built-in Prometheus** (default): loads the lite dashboard
+>
+> The lite dashboard uses simplified queries for environments with DCGM labeling edge cases.
 
 In case you want to edit the dashboards, login with the following credentials:
 - Username: `admin`
@@ -173,6 +180,11 @@ The GPU Assessment Dashboard provides:
 - Count of pods waiting for GPU resources
 - Helps identify resource constraints
 
+### 6. ECC Errors (Hardware Health)
+- Single-bit ECC errors (SBE / Correctable)
+- Double-bit ECC errors (DBE / Uncorrectable)
+- Threshold indicators for hardware degradation monitoring
+
 
 ## Uninstallation
 
@@ -209,6 +221,7 @@ kubectl delete namespace gpu-assessment-tool
 1. Check Prometheus data source connection in Grafana
 2. Verify the Prometheus URL is correct
 3. Confirm DCGM metrics are available: `DCGM_FI_DEV_FB_FREE`, `DCGM_FI_DEV_GPU_UTIL`
+4. For ECC error panels, confirm `DCGM_FI_DEV_ECC_SBE_AGG_TOTAL` and `DCGM_FI_DEV_ECC_DBE_AGG_TOTAL` are exposed by your DCGM exporter
 
 ### Pods failing to start
 

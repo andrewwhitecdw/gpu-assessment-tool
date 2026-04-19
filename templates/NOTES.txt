@@ -1,0 +1,47 @@
+{{- $grafanaEnabled := .Values.grafana.enabled -}}
+{{- $prometheusEnabled := .Values.prometheus.enabled -}}
+{{- $grafanaService := printf "%s-grafana" .Release.Name -}}
+{{- $prometheusService := printf "%s-prometheus-server" .Release.Name -}}
+{{- $namespace := .Release.Namespace -}}
+
+Thank you for installing {{ .Chart.Name }}.
+
+{{- if $grafanaEnabled }}
+1. Access the GPU Assessment Dashboard:
+
+   kubectl port-forward -n {{ $namespace }} svc/{{ $grafanaService }} 3000:80
+
+   Then open: http://localhost:3000
+
+   Default login (if anonymous access is insufficient):
+     Username: {{ .Values.grafana.adminUser }}
+     Password: {{ .Values.grafana.adminPassword }}
+{{- end }}
+
+{{- if $prometheusEnabled }}
+2. Internal Prometheus is deployed at:
+
+   http://{{ $prometheusService }}.{{ $namespace }}.svc:80
+
+   To verify Prometheus is scraping GPU metrics:
+
+   kubectl port-forward -n {{ $namespace }} svc/{{ $prometheusService }} 9090:80
+{{- else if .Values.global.prometheusUrl }}
+2. Using external Prometheus at:
+
+   {{ .Values.global.prometheusUrl }}
+{{- end }}
+
+3. Verify DCGM metrics are available:
+
+   The dashboard requires NVIDIA DCGM Exporter metrics. Check that
+   DCGM_FI_DEV_FB_FREE and DCGM_FI_DEV_GPU_UTIL are being scraped.
+
+   If metrics are missing:
+   - Confirm DCGM exporter pods are running: kubectl get pods -A | grep dcgm
+   - Confirm kube-state-metrics is enabled if using the full dashboard
+
+{{- if not $prometheusEnabled }}
+4. NOTE: You disabled the bundled Prometheus. Ensure your external
+   Prometheus instance is scraping both DCGM exporter and kube-state-metrics.
+{{- end }}

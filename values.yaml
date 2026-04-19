@@ -1,8 +1,13 @@
 
 global:
+  # URL of an external Prometheus instance.
+  # If set, the built-in Prometheus will NOT be deployed.
+  # Format: "http://my-prometheus-server.monitoring.svc:9090"
   prometheusUrl: ""
 
 prometheus:
+  # Deploy the bundled Prometheus server.
+  # Disable this if you use an external Prometheus (set global.prometheusUrl).
   enabled: true
 
   resources:
@@ -12,13 +17,18 @@ prometheus:
     requests:
       cpu: 100m
       memory: 512Mi
-    
+
+  # Disable bundled components not needed for GPU monitoring.
   alertmanager:
     enabled: false
   prometheus-node-exporter:
     enabled: false
   prometheus-pushgateway:
     enabled: false
+
+  # kube-state-metrics is REQUIRED for the full dashboard (pod correlation).
+  # If you already have kube-state-metrics in your cluster, leave this false
+  # to avoid metric duplication.
   kube-state-metrics:
     enabled: false
 
@@ -32,7 +42,9 @@ grafana:
     requests:
       cpu: 100m
       memory: 512Mi
-  
+
+  # Default Grafana admin credentials.
+  # CHANGE THESE before exposing Grafana externally.
   adminUser: admin
   adminPassword: admin
 
@@ -42,11 +54,10 @@ grafana:
       datasources:
         - name: Prometheus
           type: prometheus
-          # URL will be set based on global.prometheusUrl or internal prometheus
+          # Auto-configures to internal or external Prometheus.
           url: '{{ if .Values.global.prometheusUrl }}{{ .Values.global.prometheusUrl }}{{ else }}http://{{ .Release.Name }}-prometheus-server{{ end }}'
           access: proxy
           isDefault: true
-            
 
   dashboardProviders:
     dashboardproviders.yaml:
@@ -60,12 +71,15 @@ grafana:
           editable: true
           options:
             path: /var/lib/grafana/dashboards/default
-            
+
   dashboardsConfigMaps:
     default: "grafana-dashboards"
 
   grafana.ini:
     dashboards:
+      # Home dashboard selection:
+      # - External Prometheus  -> full dashboard (assumes mature setup with kube-state-metrics)
+      # - Built-in Prometheus  -> lite dashboard (safer default for fresh installs)
       default_home_dashboard_path: '{{ if .Values.global.prometheusUrl }}/var/lib/grafana/dashboards/default/gpu-assessment-dashboard.json{{ else }}/var/lib/grafana/dashboards/default/gpu-assessment-dashboard-lite.json{{ end }}'
     auth.anonymous:
       enabled: true
